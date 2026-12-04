@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <title>Git View</title>
+  <link rel="stylesheet" href="/_antigem/ui.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="ag-page">
+    <header class="ag-appbar">
+      <button class="ag-btn ag-btn-icon" id="back" aria-label="Quay lại" hidden>←</button>
+      <div class="titles">
+        <h1 class="ag-appbar-title" id="title">Git View</h1>
+        <div class="ag-appbar-sub" id="sub"></div>
+      </div>
+      <div class="ag-appbar-actions">
+        <button class="ag-btn ag-btn-icon" id="refresh" aria-label="Tải lại">⟳</button>
+        <button class="ag-btn ag-btn-icon" id="menu" aria-label="Menu">⋯</button>
+      </div>
+    </header>
+    <main class="ag-content" id="content"></main>
+    <nav class="ag-navbar" id="navbar">
+      <button class="ag-navbar-item is-active" data-tab="changes">
+        <span class="ag-navbar-icon">±</span><span class="ag-navbar-label">Changes</span>
+      </button>
+      <button class="ag-navbar-item" data-tab="history">
+        <span class="ag-navbar-icon">◷</span><span class="ag-navbar-label">History</span>
+      </button>
+    </nav>
+  </div>
+
+  <div class="sheet-scrim" id="commit-scrim" hidden></div>
+  <div class="sheet" id="commit-sheet" role="dialog" aria-modal="true" aria-labelledby="commit-sheet-title" hidden>
+    <div class="sheet-head">
+      <span class="sheet-title" id="commit-sheet-title">Commit</span>
+      <button class="ag-btn ag-btn-icon" id="commit-close" aria-label="Đóng">✕</button>
+    </div>
+    <textarea class="commit-input" id="commit-msg" rows="5" placeholder="Mô tả thay đổi…" spellcheck="false"></textarea>
+    <div class="sheet-hint" id="commit-hint"></div>
+    <div class="sheet-actions">
+      <button class="ag-btn ag-btn-text" id="commit-cancel">Huỷ</button>
+      <button class="ag-btn" id="commit-submit">Commit</button>
+    </div>
+  </div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
