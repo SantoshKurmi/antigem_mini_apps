@@ -1,7 +1,7 @@
 {
   "name": "AntiGem mini apps",
   "format": 1,
-  "generated": "2026-11-16T11:18:45.017Z",
+  "generated": "2026-12-04T00:26:14.939Z",
   "apps": [
     {
       "path": "apps/agy-accounts",
@@ -146,6 +146,32 @@
         "camera": true
       },
       "updated": "2026-11-12T07:27:37.534Z"
+    },
+    {
+      "path": "apps/gitview",
+      "id": "com.slender.gitview",
+      "name": "Git View",
+      "version": "1.1.0",
+      "version_code": 1001000,
+      "description": "Xem history, commit, changes, diff và stage/commit trực tiếp trên repo git trong máy",
+      "icon": "apps/gitview/icon.png",
+      "package": "dist/com.slender.gitview-1.1.0.agapp",
+      "sha256": "9cfc1a376b3ff4b409e5db818f126a343280180c106500b9e94c094ac9ad221a",
+      "size": 27675,
+      "developer": "Slender",
+      "fingerprint": "c9f707fa66361c134c1b28427696a607806e11df36e85ff96d24110984422959",
+      "permissions": {
+        "storage": {
+          "folders": [
+            {
+              "path": "~/projects",
+              "access": "read"
+            }
+          ],
+          "pick": "readwrite"
+        }
+      },
+      "updated": "2026-12-04T00:26:14.939Z"
     },
     {
       "path": "apps/habits",

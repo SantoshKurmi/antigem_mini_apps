@@ -1,0 +1,21 @@
+{
+  "manifest_version": 1,
+  "id": "com.slender.gitview",
+  "name": "Git View",
+  "version": "1.1.0",
+  "description": "Xem history, commit, changes, diff và stage/commit trực tiếp trên repo git trong máy",
+  "entry": "index.html",
+  "icon": "icon.png",
+  "theme_color": "#F05133",
+  "permissions": {
+    "storage": {
+      "folders": [
+        {
+          "path": "~/projects",
+          "access": "read"
+        }
+      ],
+      "pick": "readwrite"
+    }
+  }
+}
