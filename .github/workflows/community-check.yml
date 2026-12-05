@@ -1,0 +1,44 @@
+name: Check community mini apps
+
+# Runs on pull requests that add, change or remove community/<id>.json. It checks who may change each listing,
+# downloads the app's package from its developer's repository at the listed commit, checks its signature and writes a
+# summary for the review (developer key, permissions, a link to what changed). It never runs the app and has no secrets.
+on:
+  pull_request:
+    paths:
+      - 'community/**'
+      - 'antigem-mini-apps.json'
+      - 'tools/community.mjs'
+      - 'tools/agapp.mjs'
+      - '.github/workflows/community-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # A pull request can't change the rules it is checked by: the checker comes from the base branch.
+      - name: Get the checker from the base branch
+        run: |
+          mkdir -p "$RUNNER_TEMP/base"
+          base="${{ github.event.pull_request.base.sha }}"
+          if [ -n "$base" ] && git cat-file -e "$base:tools/community.mjs" 2>/dev/null; then
+            git archive "$base" tools | tar -x -C "$RUNNER_TEMP/base"
+          else
+            cp -r tools "$RUNNER_TEMP/base/"
+          fi
+
+      - name: Check the listings
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node "$RUNNER_TEMP/base/tools/community.mjs" --check --root "$GITHUB_WORKSPACE"

@@ -25,6 +25,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { fileURLToPath } from 'node:url';
 
 const ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
 const META = 'META-INF/';
@@ -339,6 +340,8 @@ async function publish(args) {
   for (const f of fs.readdirSync(dist)) {
     if (f.endsWith('.agapp') && !keep.has(f)) { fs.rmSync(path.join(dist, f)); console.log(`removed    dist/${f}`); }
   }
+  // community apps (tools/community.mjs) stay listed: they live in their authors' repositories, not in apps/
+  for (const a of old.apps || []) if (a.community && !ids.has(a.id)) apps.push(a);
   const index = { name: args.name || old.name || 'AntiGem mini apps', format: 1, generated: new Date().toISOString(), apps };
   fs.writeFileSync(indexFile, JSON.stringify(index, null, 2) + '\n');
   console.log(`\n${apps.length} apps → ${posix(path.relative(process.cwd(), indexFile)) || INDEX}\nSigned by ${k.developer} ${shortFingerprint(unb64(k.publicKey))}. Commit dist/ and ${INDEX}, then push.`);
@@ -346,7 +349,16 @@ async function publish(args) {
 
 function verify(args) {
   const file = args._[0] || fail('Usage: verify <file.agapp>');
-  const zip = zipRead(fs.readFileSync(file));
+  const { info, cert, spki } = verifyPackage(fs.readFileSync(file), file);
+  console.log(`OK  ${info.id} ${info.version} (code ${info.versionCode})\n    ${Object.keys(info.files).length} files, signed ${new Date(info.signedAt).toISOString()}\n    developer ${cert.developer}  ${shortFingerprint(spki)}`);
+}
+
+/**
+ * Checks a package's signature and every file against it, like the phone does. Returns its signed info, certificate,
+ * manifest and the key fingerprint (sha256 of the SPKI DER); throws Fail with what is wrong.
+ */
+export function verifyPackage(buf, file = 'package') {
+  const zip = zipRead(buf);
   for (const name of zip.keys()) if (name.startsWith(META) && ![SIGNED, CERT, SIG].includes(name)) fail(`Unexpected file in META-INF: ${name}`);
   const signed = zip.get(SIGNED) || fail(`Not signed: ${SIGNED} is missing`);
   const certBuf = zip.get(CERT) || fail(`Not signed: ${CERT} is missing`);
@@ -371,9 +383,10 @@ function verify(args) {
   if (m.id !== info.id) fail(`manifest id "${m.id}" differs from the signed id "${info.id}"`);
   if (String(m.version || '0.0.0') !== info.version) fail(`manifest version "${m.version}" differs from the signed version "${info.version}"`);
   if (versionCode(m) !== info.versionCode) fail(`versionCode ${info.versionCode} does not match the manifest (${versionCode(m)})`);
-
-  console.log(`OK  ${info.id} ${info.version} (code ${info.versionCode})\n    ${Object.keys(info.files).length} files, signed ${new Date(info.signedAt).toISOString()}\n    developer ${cert.developer}  ${shortFingerprint(spki)}`);
+  return { info, cert, manifest: m, spki, fingerprint: sha256(spki) };
 }
+
+export { Fail, sha256, shortFingerprint, INDEX };
 
 function info(args) {
   const k = readKeyFile(args._[0] || fail('Usage: info <file.agkey>'));
@@ -389,15 +402,18 @@ function parseArgs(argv) {
   return a;
 }
 
-const [cmd, ...rest] = process.argv.slice(2);
-const commands = { keygen, sign, verify, info, publish };
-try {
-  if (!commands[cmd]) {
-    console.log('agapp: package and sign AntiGem mini apps\n  keygen --developer "Name" --out dev.agkey\n  sign <app-folder> --key dev.agkey [--out file.agapp]\n  verify <file.agapp>\n  info <file.agkey>\n  publish --key dev.agkey [--repo .] [--apps apps] [--name "Catalog"] [--force]');
-    process.exit(cmd ? 1 : 0);
+// the command line, only when run directly (tools/community.mjs imports verifyPackage from here)
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const [cmd, ...rest] = process.argv.slice(2);
+  const commands = { keygen, sign, verify, info, publish };
+  try {
+    if (!commands[cmd]) {
+      console.log('agapp: package and sign AntiGem mini apps\n  keygen --developer "Name" --out dev.agkey\n  sign <app-folder> --key dev.agkey [--out file.agapp]\n  verify <file.agapp>\n  info <file.agkey>\n  publish --key dev.agkey [--repo .] [--apps apps] [--name "Catalog"] [--force]');
+      process.exit(cmd ? 1 : 0);
+    }
+    await commands[cmd](parseArgs(rest));
+  } catch (e) {
+    console.error(`agapp: ${e instanceof Fail ? e.message : e.stack || e}`);
+    process.exit(1);
   }
-  await commands[cmd](parseArgs(rest));
-} catch (e) {
-  console.error(`agapp: ${e instanceof Fail ? e.message : e.stack || e}`);
-  process.exit(1);
 }

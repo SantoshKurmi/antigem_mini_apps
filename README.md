@@ -71,6 +71,13 @@ and commits `dist/` and the catalog. The key is stored encrypted by GitHub; anyo
 A development copy with the same id in a phone's `~/mini-apps` blocks installing the published one (it would get that
 app's data); the Get apps screen offers to remove it.
 
+## Community apps
+
+Apps made by other people stay in **their own repositories**, signed with **their own key**. This repository only
+lists them: one small file per app in [`community/`](community/), pinned to the commit a maintainer reviewed. Get apps
+shows them with their developer's name, and installs them from their developer's repository after checking the
+package's SHA-256 and key. To list yours, see [community/README.md](community/README.md).
+
 ## Catalog format
 
 ```json

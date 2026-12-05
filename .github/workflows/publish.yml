@@ -3,14 +3,18 @@
 #   AGAPP_KEY       the contents of your .agkey file (the backup from AntiGem: Mini Apps → key icon → Back up)
 #   AGAPP_PASSWORD  its password
 # Without them the job just stops; publish from your computer instead (see README.md).
+# It also adds the community apps (community/<id>.json, tools/community.mjs) to the catalog after a merge.
 name: Publish mini apps
 on:
   push:
     branches: [main, master]
-    paths: ['apps/**']
+    paths: ['apps/**', 'community/**', 'tools/community.mjs', '.github/workflows/publish.yml']
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: publish
+  cancel-in-progress: false
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -28,6 +32,13 @@ jobs:
           printf '%s' "$AGAPP_KEY" > "$RUNNER_TEMP/dev.agkey"
           node tools/agapp.mjs publish --key "$RUNNER_TEMP/dev.agkey"
           rm -f "$RUNNER_TEMP/dev.agkey"
+      # a listing that fails is left out (or keeps its last published version); the others are still published
+      - name: Add the community apps
+        id: community
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node tools/community.mjs --publish
       - name: Commit the packages
         run: |
           git add dist antigem-mini-apps.json
@@ -36,3 +47,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Publish mini apps"
           git push
+      - name: A community listing failed (see "Add the community apps")
+        if: steps.community.outcome == 'failure'
+        run: exit 1
